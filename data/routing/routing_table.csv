@@ -1,0 +1,10 @@
+problem_type,school,keywords,office,contact_email,channel,what_to_attach,verified,source
+lms_upload_failure,seecs,"lms upload fail, assignment not submitting, portal down",Course instructor,[ADD],email,"Assignment file; screenshot of LMS error showing time",no,SEECS course policy PDF
+lms_account_login,university,"lms login, password reset, cannot access lms",NUST LMS team,lms.team@nust.edu.pk,email,"Registration number; screenshot of error",no,Old NUST LMS user manual - verify
+fee_challan,university,"fee challan, fee not updated, fine on fee",Fee Affairs,fee.affairs@nust.edu.pk,email,"Paid challan copy; registration number",no,Third-party admissions page - verify
+need_based_scholarship,university,"scholarship, financial aid, nnbs",Financial Aid Office,fao@nust.edu.pk,email,"NNBS form; proof of external scholarship application",no,Third-party admissions page - verify
+hostel_allotment,university,"hostel, room allotment, hostel application",Deputy Director Hostels,ddhostels@nust.edu.pk,email,"Qalam hostel application; paid challan",no,Third-party listing - verify
+grade_query,seecs,"marks wrong, grade query, rechecking",Course instructor,[ADD],email,"Course code; assessment name; marks shown on LMS",no,SEECS course policy PDF
+late_submission,seecs,"late submission, assignment late, missed deadline, deadline passed, penalty, marks deducted",Course instructor,[ADD],email,"Assignment file; LMS submission timestamp; reason for delay",no,SEECS course policy PDF
+medical_extension,seecs,"sick, medical, extension, illness, hospital",Course instructor,[ADD],email,"Medical certificate; assignment or quiz name; dates missed",no,SEECS course policy PDF
+attendance_shortage,university,"attendance, short attendance, below 75, debarred, attendance wrong",School Academic Office,[ADD],email,"Registration number; course code; attendance shown on Qalam",no,NUST UG Student Handbook
