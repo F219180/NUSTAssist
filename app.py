@@ -15,35 +15,44 @@ st.set_page_config(page_title="NUSTAssist", page_icon="🎓", layout="centered")
 
 NAVY, GOLD, TEAL, SLATE, MIST = "#0B2A4A", "#A8741A", "#2E7D6B", "#5B6B80", "#EEF2F7"
 
+
 st.markdown(f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Lato:wght@400;700&display=swap');
-html, body, [class*="st-"], .stMarkdown, button, input, textarea {{
-  font-family: 'Lato', 'Helvetica Neue', Arial, sans-serif;
+
+html, body, .stApp, .stMarkdown, button, input, textarea {{
+    font-family: 'Lato', 'Helvetica Neue', Arial, sans-serif;
 }}
-h1, h2, h3, .na-wordmark {{ font-family: 'Source Serif 4', Georgia, serif !important; color: {NAVY}; }}
-.block-container {{ padding-top: 4.5rem; max-width: 760px; }}
 
-.na-wordmark {{ font-size: 2rem; font-weight: 700; line-height: 1.1; margin: 0; }}
-.na-sub {{ color: {SLATE}; font-size: 0.98rem; margin: 0.25rem 0 1.4rem; }}
-.na-school {{ display: inline-block; background: {NAVY}; color: #fff; border-radius: 6px;
-  padding: 2px 10px; font-size: 0.8rem; font-weight: 700; margin-left: 10px; vertical-align: middle; }}
+.material-symbols-rounded {{
+    font-family: 'Material Symbols Rounded' !important;
+}}
 
-.na-label {{ font-weight: 700; color: {NAVY}; font-size: 0.92rem; margin: 0.9rem 0 0.25rem; }}
-.na-fallback {{ background: #FBF4E6; border-left: 3px solid {GOLD}; color: #6B4A10;
-  padding: 0.55rem 0.8rem; border-radius: 4px; font-size: 0.9rem; margin-bottom: 0.4rem; }}
-.na-chip {{ display: inline-block; background: {MIST}; color: {NAVY}; border-radius: 999px;
-  padding: 2px 10px; margin: 2px 6px 2px 0; font-size: 0.8rem; }}
-.na-chip.school {{ background: #E3F0EC; color: {TEAL}; }}
-.na-meta {{ color: {SLATE}; font-size: 0.8rem; margin-top: 0.3rem; }}
-.na-email-subject {{ font-weight: 700; color: {NAVY}; margin-bottom: 0.3rem; }}
+h1, h2, h3, .na-wordmark {{
+    font-family: 'Source Serif 4', Georgia, serif !important;
+    color: {NAVY};
+}}
 
-[data-testid="stChatMessage"] {{ background: transparent; }}
-[data-testid="stChatMessageContent"] p {{ line-height: 1.6; }}
-div[data-testid="stVerticalBlockBorderWrapper"] {{ border-radius: 10px; }}
-button:focus-visible {{ outline: 2px solid {GOLD} !important; outline-offset: 2px; }}
+.block-container {{
+    padding-top: 4.5rem;
+    max-width: 760px;
+}}
+
+.na-wordmark {{
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
+    margin: 0;
+}}
+
+.na-sub {{
+    color: {SLATE};
+    font-size: 0.98rem;
+    margin: 0.25rem 0 1.4rem;
+}}
 </style>
 """, unsafe_allow_html=True)
+
 
 
 @st.cache_resource(show_spinner="Starting the search engine...")
