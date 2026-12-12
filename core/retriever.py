@@ -1,15 +1,19 @@
-"""Query rewrite (Roman Urdu -> English) + school-scoped search in Chroma."""
+"""Query rewrite (Roman Urdu -> English) + school-scoped search over a numpy index.
+
+The index is two files written by ingest.py: storage/index.npz (unit-length vectors)
+and storage/chunks.json (text + school/source/page tags). Small enough for Vercel."""
+import json
 import re
 from functools import lru_cache
 
-import chromadb
+import numpy as np
 
 from core import config
 from core.embedder import embed
 from core.llm import chat
 from core.prompts import REWRITE_SYSTEM, REWRITE_FOLLOWUP_NOTE
 
-_col = None
+_index = None
 
 SCHOOL_BONUS = 0.02   # tie-breaker: school rule > university rule (precedence)
 
@@ -49,12 +53,32 @@ def is_roman_urdu(text: str) -> bool:
     return sum(w in ROMAN_URDU for w in words) >= 2
 
 
-def _collection():
-    global _col
-    if _col is None:
-        client = chromadb.PersistentClient(path=str(config.CHROMA_DIR))
-        _col = client.get_collection(config.COLLECTION)   # fails if ingest.py was not run
-    return _col
+def _load():
+    """Load vectors + chunks once (fails if ingest.py was not run)."""
+    global _index
+    if _index is None:
+        vecs = np.load(config.INDEX_FILE)["vectors"].astype(np.float32)
+        with open(config.CHUNKS_FILE, encoding="utf-8") as f:
+            chunks = json.load(f)
+        _index = (vecs, chunks)
+    return _index
+
+
+def _query(query_vecs, n_results, schools=None):
+    """Cosine search. Returns the same shape Chroma did: lists per query."""
+    vecs, chunks = _load()
+    allowed = np.array([schools is None or c["meta"]["school"] in schools for c in chunks])
+    out = {"ids": [], "documents": [], "metadatas": [], "scores": []}
+    for q in np.asarray(query_vecs, dtype=np.float32):
+        sims = vecs @ q
+        sims[~allowed] = -np.inf
+        top = np.argsort(-sims)[:n_results]
+        top = [i for i in top if np.isfinite(sims[i])]
+        out["ids"].append([chunks[i]["id"] for i in top])
+        out["documents"].append([chunks[i]["text"] for i in top])
+        out["metadatas"].append([chunks[i]["meta"] for i in top])
+        out["scores"].append([float(sims[i]) for i in top])
+    return out
 
 
 @lru_cache(maxsize=512)          # same question twice -> instant (helps a lot during evaluation)
@@ -91,16 +115,14 @@ def search(question: str, school: str, scoped: bool = True, rewrite: bool = True
     if rewritten.lower() != question.lower():
         queries.append(rewritten)
 
-    where = {"school": {"$in": [school, config.UNIVERSITY]}} if scoped else None
+    schools = {school, config.UNIVERSITY} if scoped else None
     # fetch extra candidates so the name boost has something to re-rank
-    res = _collection().query(query_embeddings=embed(queries, is_query=True),
-                              n_results=k * 4, where=where)
+    res = _query(embed(queries, is_query=True), n_results=k * 4, schools=schools)
 
     query_words = _keywords(question) | _keywords(rewritten)
     best = {}
-    for ids, docs, metas, dists in zip(res["ids"], res["documents"], res["metadatas"], res["distances"]):
-        for cid, doc, meta, dist in zip(ids, docs, metas, dists):
-            score = 1 - dist / 2                       # cosine similarity (vectors are unit length)
+    for ids, docs, metas, sims in zip(res["ids"], res["documents"], res["metadatas"], res["scores"]):
+        for cid, doc, meta, score in zip(ids, docs, metas, sims):
             rank = score + (SCHOOL_BONUS if meta["school"] == school else 0)
             if _title_match(query_words, doc):
                 rank += TITLE_BONUS

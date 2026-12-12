@@ -8,7 +8,8 @@ load_dotenv(ROOT / ".env")
 
 RAW_DIR = ROOT / "data" / "raw"            # PDFs: data/raw/<school>/*.pdf
 ROUTING_CSV = ROOT / "data" / "routing" / "routing_table.csv"
-CHROMA_DIR = ROOT / "storage" / "chroma"   # created by ingest.py
+INDEX_FILE = ROOT / "storage" / "index.npz"     # vectors, created by ingest.py
+CHUNKS_FILE = ROOT / "storage" / "chunks.json"  # chunk text + tags, created by ingest.py
 EVAL_CSV = ROOT / "eval" / "test_questions.csv"
 RESULTS_DIR = ROOT / "eval" / "results"
 

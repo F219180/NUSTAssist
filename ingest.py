@@ -1,4 +1,4 @@
-"""Step 1 (offline): read PDFs -> clean -> chunk -> tag -> embed -> store in Chroma.
+"""Step 1 (offline): read PDFs -> clean -> chunk -> tag -> embed -> save storage/index.npz + chunks.json.
 
 Run:
     python ingest.py            # full build (re-run whenever you add or change a PDF)
@@ -8,6 +8,7 @@ PDFs go in data/raw/<school>/ . The folder name becomes the chunk's 'school' tag
 which is what makes school-scoped retrieval work later.
 """
 import argparse
+import time
 import re
 import sys
 from datetime import date
@@ -92,38 +93,40 @@ def build_chunks():
 
 # ---------- 4. Embed + store ----------
 def store(chunks):
-    import chromadb
+    import json
+    import numpy as np
     from core.embedder import embed
 
-    print(f"\nEmbedding with {config.EMBED_MODEL} via Ollama...")
-    client = chromadb.PersistentClient(path=str(config.CHROMA_DIR))
-    try:
-        client.delete_collection(config.COLLECTION)   # rebuild from scratch each time
-    except Exception:
-        pass
-    col = client.create_collection(config.COLLECTION)
-
+    print(f"\nEmbedding with {config.EMBED_MODEL}...")
     batch = 16
+    vecs = []
     for start in range(0, len(chunks), batch):
         part = chunks[start:start + batch]
-        vecs = embed([c["text"] for c in part])
-        col.add(ids=[c["id"] for c in part], documents=[c["text"] for c in part],
-                embeddings=vecs, metadatas=[c["meta"] for c in part])
+        for attempt in range(6):              # free tiers rate-limit bursts: wait and retry
+            try:
+                vecs.extend(embed([c["text"] for c in part]))
+                break
+            except Exception as e:
+                if attempt == 5:
+                    raise
+                print(f"\n  {type(e).__name__}, waiting 30s and retrying...")
+                time.sleep(30)
         print(f"  embedded {min(start + batch, len(chunks))}/{len(chunks)}", end="\r")
-    print(f"\nStored {col.count()} chunks in {config.CHROMA_DIR}")
-    return col
+    config.INDEX_FILE.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(config.INDEX_FILE, vectors=np.asarray(vecs, dtype=np.float32))
+    with open(config.CHUNKS_FILE, "w", encoding="utf-8") as f:
+        json.dump(chunks, f, ensure_ascii=False)
+    print(f"\nStored {len(chunks)} chunks in {config.INDEX_FILE.parent}")
 
 
 # ---------- 5. Quick sanity test ----------
-def sanity_check(col):
-    from core.embedder import embed
+def sanity_check():
+    from core.retriever import search
     query = "late submission penalty Dr. Sohail Iqbal"
-    res = col.query(query_embeddings=embed([query], is_query=True), n_results=3,
-                    where={"school": {"$in": ["seecs", config.UNIVERSITY]}})
+    res = search(query, "seecs", rewrite=False, k=3)
     print(f'\nSanity test: "{query}" (school = seecs)')
-    for doc, meta, dist in zip(res["documents"][0], res["metadatas"][0], res["distances"][0]):
-        cosine = 1 - dist / 2        # squared L2 on unit vectors -> cosine similarity
-        print(f"  score {cosine:.2f} | {meta['source']} p.{meta['page']} | {doc[:90]!r}")
+    for h in res["hits"]:
+        print(f"  score {h['score']:.2f} | {h['source']} p.{h['page']} | {h['text'][:90]!r}")
 
 
 if __name__ == "__main__":
@@ -142,5 +145,5 @@ if __name__ == "__main__":
         print("\nExample chunk:\n" + "-" * 60 + f"\n{chunks[2]['text']}\n" + "-" * 60)
         print(chunks[2]["meta"])
     else:
-        col = store(chunks)
-        sanity_check(col)
+        store(chunks)
+        sanity_check()

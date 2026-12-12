@@ -15,7 +15,7 @@ report(sys.version_info >= (3, 10), f"Python {sys.version.split()[0]} (need 3.10
 print("2. Libraries")
 pdf_ok = any(importlib.util.find_spec(m) for m in ["pymupdf", "pdfplumber"])
 report(pdf_ok, "PDF reader (pymupdf or pdfplumber)")
-for mod in ["langchain_text_splitters", "chromadb", "openai", "streamlit", "dotenv", "pandas", "numpy"]:
+for mod in ["langchain_text_splitters", "fastapi", "openai", "dotenv", "numpy"]:
     try:
         importlib.import_module(mod); report(True, mod)
     except ImportError:

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NUSTAssist</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+<style>
+:root{--navy:#0B2A4A;--gold:#A8741A;--teal:#2E7D6B;--slate:#5B6B80;--mist:#EEF2F7;--line:#DDE3EA;--red:#B23A48;--paper:#FFFFFF;--side:#F6F7F9}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:'Lato','Helvetica Neue',Arial,sans-serif;color:#1F2A37;background:var(--paper);display:flex}
+h1,h2,.wordmark{font-family:'Source Serif 4',Georgia,serif;color:var(--navy)}
+/* sidebar */
+aside{width:300px;flex:none;background:var(--side);border-right:1px solid var(--line);padding:56px 24px 24px;display:flex;flex-direction:column;gap:18px;height:100vh;position:sticky;top:0}
+.wordmark{font-size:1.6rem;font-weight:700;margin:0}
+.caption{color:var(--slate);font-size:.92rem;line-height:1.45;margin:0}
+.lbl{font-size:.9rem;color:#1F2A37;margin-bottom:6px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:8px 20px;font:inherit;cursor:pointer;color:#1F2A37}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:#FBEFF1;color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.toggle{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:.95rem;user-select:none}
+.toggle input{display:none}
+.toggle .sw{width:38px;height:22px;border-radius:11px;background:#C9D1DB;position:relative;transition:.2s}
+.toggle .sw:after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
+.toggle input:checked+.sw{background:var(--red)}
+.toggle input:checked+.sw:after{left:19px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px 14px;font:inherit;cursor:pointer;color:#1F2A37}
+.btn:hover{border-color:var(--red);color:var(--red)}
+hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
+/* main */
+main{flex:1;display:flex;flex-direction:column;height:100vh;min-width:0}
+#scroll{flex:1;overflow-y:auto}
+.wrap{max-width:780px;margin:0 auto;padding:64px 28px 24px}
+.hero h1{font-size:1.9rem;margin:0}
+.hero h1 .school{color:var(--red);font-size:1.2rem;margin-left:8px;vertical-align:middle}
+.hero p{color:var(--slate);font-size:1.02rem;margin:.4rem 0 1.4rem;line-height:1.5}
+.starters{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+.starters button{padding:14px}
+.msg{display:flex;gap:14px;margin:18px 0}
+.avatar{width:36px;height:36px;flex:none;border:1px solid var(--line);border-radius:8px;display:grid;place-items:center;font-size:1.2rem;background:#fff}
+.msg.user .bubble{background:var(--side);border-radius:12px;padding:14px 18px}
+.bubble{flex:1;min-width:0;line-height:1.55}
+.bubble p:first-child{margin-top:0}
+.bubble p:last-child{margin-bottom:0}
+.sec-lbl{font-weight:700;color:var(--navy);margin:16px 0 6px;font-size:.98rem}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.card .sec-lbl{margin-top:0}
+.email{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:12px}
+.email .subj{font-weight:700;margin-bottom:8px}
+.email pre{white-space:pre-wrap;background:var(--side);border-radius:8px;padding:14px;font-size:.9rem;margin:0 0 12px;font-family:ui-monospace,Menlo,monospace}
+.email .row{display:flex;gap:10px}
+.email a.btn{text-decoration:none;display:inline-block}
+.fallback{background:#FFF6E5;border-left:4px solid var(--gold);padding:10px 14px;border-radius:6px;margin-bottom:10px;font-size:.95rem}
+details.src{border:1px solid var(--line);border-radius:10px;margin-top:12px;padding:10px 14px}
+details.src summary{cursor:pointer;color:var(--navy)}
+.chip{display:inline-block;background:var(--mist);border-radius:999px;padding:3px 10px;margin:8px 6px 0 0;font-size:.82rem}
+.chip.school{background:#E3F1EC;color:var(--teal)}
+.meta{color:var(--slate);font-size:.85rem;margin-top:8px}
+.thinking{color:var(--slate);font-style:italic}
+.thinking:after{content:"";animation:dots 1.2s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.err{color:var(--red)}
+/* input */
+.inputbar{border-top:1px solid transparent;padding:12px 28px 22px}
+.inputbar form{max-width:780px;margin:0 auto;display:flex;gap:10px;border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 16px;background:#fff}
+.inputbar form:focus-within{border-color:var(--red)}
+.inputbar textarea{flex:1;border:0;outline:0;resize:none;font:inherit;padding:8px 0;max-height:160px}
+.inputbar button{border:0;background:var(--mist);border-radius:8px;width:42px;cursor:pointer;font-size:1.1rem}
+.inputbar button:disabled{opacity:.4;cursor:default}
+/* phones */
+@media (max-width:820px){
+  body{flex-direction:column}
+  aside{width:auto;height:auto;position:static;padding:20px;gap:12px;border-right:0;border-bottom:1px solid var(--line)}
+  aside .hide-sm{display:none}
+  main{height:auto;min-height:70vh}
+  .wrap{padding:24px 16px}
+  .starters,.cards{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<aside>
+  <div>
+    <p class="wordmark">NUSTAssist</p>
+    <p class="caption">Your first stop for LMS, course and campus problems at NUST Islamabad.</p>
+  </div>
+  <div>
+    <div class="lbl">Your school</div>
+    <div class="seg" id="schools"></div>
+  </div>
+  <label class="toggle"><input type="checkbox" id="details" checked><span class="sw"></span>Show sources and timing</label>
+  <button class="btn" id="newchat">Start a new chat</button>
+  <hr class="hide-sm">
+  <p class="caption hide-sm" id="note"></p>
+</aside>
+
+<main>
+  <div id="scroll"><div class="wrap">
+    <div class="hero">
+      <h1>What went wrong?<span class="school" id="schoolTag"></span></h1>
+      <p>Describe your problem in your own words. You'll get the rule, the office that handles it, and an email ready to send.</p>
+    </div>
+    <div class="starters" id="starters"></div>
+    <div id="chat"></div>
+  </div></div>
+  <div class="inputbar">
+    <form id="form">
+      <textarea id="q" rows="1" placeholder="e.g. Fee challan update nahi hua, kya karun?"></textarea>
+      <button id="send" type="submit" title="Send">↑</button>
+    </form>
+  </div>
+</main>
+
+<script>
+const SCHOOLS = ["seecs", "s3h"];
+const STARTERS = [
+  ["LMS upload is failing", "Assignment upload fail ho rahi hai, deadline 11:59 hai"],
+  ["Submitted an assignment late", "Sohail sir ka assignment 5 ghante late submit hua, kitne marks katenge?"],
+  ["Attendance is short", "What is the attendance requirement to sit the final exam?"],
+  ["Missed a deadline while sick", "I was sick and missed my CS-470 assignment deadline. Can I get an extension?"],
+];
+let school = localStorage.getItem("school") || SCHOOLS[0];
+let history = [];
+let busy = false;
+
+const $ = id => document.getElementById(id);
+const esc = t => (t || "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+// Markdown via marked + DOMPurify; a simple built-in version if the CDN can't load.
+function basicMd(t) {
+  const lines = esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").split("\n");
+  let out = "", list = null;
+  for (const raw of lines) {
+    const l = raw.trim(), ul = l.match(/^[-*•]\s+(.*)/), ol = l.match(/^\d+[.)]\s+(.*)/);
+    const want = ul ? "ul" : ol ? "ol" : null;
+    if (list && want !== list) { out += `</${list}>`; list = null; }
+    if (want) { if (!list) { out += `<${want}>`; list = want; } out += `<li>${(ul || ol)[1]}</li>`; }
+    else if (l) out += `<p>${l}</p>`;
+  }
+  return out + (list ? `</${list}>` : "");
+}
+const md = t => (window.marked && window.DOMPurify) ? DOMPurify.sanitize(marked.parse(t || "")) : basicMd(t);
+
+function drawSchools() {
+  $("schools").innerHTML = SCHOOLS.map(s =>
+    `<button class="${s === school ? "on" : ""}" data-s="${s}">${s.toUpperCase()}</button>`).join("");
+  $("schoolTag").textContent = school.toUpperCase();
+  $("note").textContent = `Write in English or Roman Urdu. Answers come only from official NUST and ${school.toUpperCase()} documents. Course rules marked (test data) are dummy rules.`;
+}
+$("schools").onclick = e => {
+  const s = e.target.dataset.s; if (!s) return;
+  school = s; localStorage.setItem("school", s); drawSchools();
+};
+
+function drawStarters() {
+  $("starters").style.display = history.length ? "none" : "grid";
+  $("starters").innerHTML = STARTERS.map((s, i) => `<button class="btn" data-i="${i}">${s[0]}</button>`).join("");
+}
+$("starters").onclick = e => { const i = e.target.dataset.i; if (i !== undefined) ask(STARTERS[i][1]); };
+
+$("newchat").onclick = () => { history = []; $("chat").innerHTML = ""; drawStarters(); };
+$("details").onchange = () => document.querySelectorAll("details.src")
+  .forEach(d => d.style.display = $("details").checked ? "" : "none");
+
+function addMsg(role, html) {
+  const div = document.createElement("div");
+  div.className = "msg " + role;
+  div.innerHTML = `<div class="avatar">${role === "user" ? "🧑‍🎓" : "🎓"}</div><div class="bubble">${html}</div>`;
+  $("chat").appendChild(div);
+  $("scroll").scrollTop = $("scroll").scrollHeight;
+  return div.querySelector(".bubble");
+}
+
+function renderAnswer(data) {
+  const s = data.sections || {}, info = data.info || {};
+  let h = "";
+  if (info.found === false)
+    h += `<div class="fallback">This isn't covered in the documents I have, so treat the advice below as general guidance and confirm with the office.</div>`;
+  const keys = Object.keys(s);
+  if (keys.length <= 1 && !data.email) {
+    h += md(data.reply);
+  } else {
+    if (s["answer"]) h += md(s["answer"]);
+    if (s["general advice"]) h += `<div class="sec-lbl">General advice (not from NUST documents)</div>` + md(s["general advice"]);
+    if (s["what to try first"]) h += `<div class="sec-lbl">What to try first</div>` + md(s["what to try first"]);
+    if (s["who to contact"] || s["what to attach"]) {
+      h += `<div class="cards">`;
+      if (s["who to contact"]) h += `<div class="card"><div class="sec-lbl">Who to contact</div>${md(s["who to contact"])}</div>`;
+      if (s["what to attach"]) h += `<div class="card"><div class="sec-lbl">What to attach</div>${md(s["what to attach"])}</div>`;
+      h += `</div>`;
+    }
+  }
+  if (data.email) {
+    const e = data.email;
+    h += `<div class="email"><div class="sec-lbl" style="margin-top:0">Draft email</div>` +
+         (e.subject ? `<div class="subj">Subject: ${esc(e.subject)}</div>` : "") +
+         `<pre>${esc(e.body)}</pre><div class="row">` +
+         `<a class="btn" href="${esc(e.mailto)}">Open in Mail app</a>` +
+         `<button class="btn copy">Copy email</button></div></div>`;
+  }
+  if (info.hits && info.hits.length) {
+    const chips = info.hits.map(x => `<span class="chip${x.school_specific ? " school" : ""}">${esc(x.source)}, p. ${x.page}</span>`).join("");
+    h += `<details class="src" style="${$("details").checked ? "" : "display:none"}"><summary>Sources and details</summary>${chips}` +
+         `<div class="meta">Answered in ${info.total}s (first words after ${info.ttft}s). Search query: “${esc(info.query)}”. ` +
+         `Best match ${Number(info.top_score).toFixed(2)}. Routed to: ${esc(info.office)}.</div></details>`;
+  }
+  return h;
+}
+
+async function ask(question) {
+  question = (question || "").trim();
+  if (!question || busy) return;
+  busy = true; $("send").disabled = true;
+  $("starters").style.display = "none";
+  addMsg("user", esc(question).replace(/\n/g, "<br>"));
+  const bubble = addMsg("assistant", `<span class="thinking">Checking NUST documents</span>`);
+  try {
+    const r = await fetch("/api/ask", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({question, school, history}),
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error((data.error || "Something went wrong.") + (data.detail ? `\n${data.detail}` : ""));
+    bubble.innerHTML = renderAnswer(data);
+    const copy = bubble.querySelector(".copy");
+    if (copy) copy.onclick = () => {
+      navigator.clipboard.writeText((data.email.subject ? `Subject: ${data.email.subject}\n\n` : "") + data.email.body);
+      copy.textContent = "Copied";
+    };
+    history.push({role: "user", content: question}, {role: "assistant", content: data.reply});
+  } catch (err) {
+    bubble.innerHTML = `<div class="err">${esc(err.message).replace(/\n/g, "<br>")}</div>`;
+  }
+  busy = false; $("send").disabled = false;
+  $("scroll").scrollTop = $("scroll").scrollHeight;
+}
+
+$("form").onsubmit = e => { e.preventDefault(); const q = $("q").value; $("q").value = ""; ask(q); };
+$("q").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("form").requestSubmit(); }
+});
+$("q").addEventListener("input", () => { $("q").style.height = "auto"; $("q").style.height = $("q").scrollHeight + "px"; });
+
+drawSchools(); drawStarters();
+</script>
+</body>
+</html>

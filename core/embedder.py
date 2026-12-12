@@ -1,4 +1,4 @@
-"""Embeddings through Ollama (no PyTorch needed, works on Intel Macs).
+"""Embeddings through any OpenAI-compatible API (Gemini when hosted, Ollama locally).
 
 Uses the same OpenAI-compatible API as the LLM, so switching to a hosted
 provider later only means changing .env."""
@@ -14,7 +14,7 @@ QUERY_PREFIX = "Instruct: Given a student's question, retrieve university policy
 
 
 def embed(texts, is_query=False):
-    if is_query:
+    if is_query and "qwen" in config.EMBED_MODEL.lower():   # the prefix is only for Qwen3-Embedding
         texts = [QUERY_PREFIX + t for t in texts]
     resp = _client.embeddings.create(model=config.EMBED_MODEL, input=texts)
     vecs = np.array([d.embedding for d in resp.data], dtype=np.float32)
