@@ -1,0 +1,9 @@
+.venv
+venv
+.vscode
+data/raw
+eval
+docs
+storage/chroma
+*.pdf
+requirements-local.txt
